@@ -7,3 +7,6 @@ venv/
 *.db
 uploads/
 .vscode/
+
+uploads/
+.vscode/

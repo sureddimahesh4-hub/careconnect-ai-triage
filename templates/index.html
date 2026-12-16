@@ -200,7 +200,7 @@
         }
     </style>
 </head>
-<body>
+<body data-current-user="{{ current_user | tojson | forceescape }}">
     <div class="app-shell">
         <div class="header">
             <div class="brand">
@@ -381,7 +381,7 @@
     </div>
 
     <script>
-        let currentUser = {{ current_user | tojson | safe }};
+        let currentUser = JSON.parse(document.body.dataset.currentUser);
         const chatBox = document.getElementById("chatBox");
         const userInput = document.getElementById("userInput");
         const imageInput = document.getElementById("imageInput");
