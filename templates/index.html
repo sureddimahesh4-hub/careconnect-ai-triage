@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareConnect AI | Hospital Patient Portal & Multi-Specialty Triage</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0fdfa 55%, #e2e8f0 100%);
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 12px;
+        }
+        .app-shell {
+            width: 100%; max-width: 1080px; background: #ffffff; border-radius: 18px;
+            box-shadow: 0 16px 42px rgba(15, 76, 129, 0.14); overflow: hidden;
+            display: flex; flex-direction: column; height: 93vh; border: 1px solid #bae6fd;
+        }
+        .header {
+            background: linear-gradient(90deg, #0c4a6e 0%, #0369a1 55%, #0d9488 100%);
+            color: #ffffff; padding: 13px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; }
+        .medical-cross {
+            width: 38px; height: 38px; background: #ffffff; color: #0284c7; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .brand h1 { font-size: 1.12rem; font-weight: 700; }
+        .brand p { font-size: 0.76rem; opacity: 0.92; margin-top: 2px; }
+        .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+        select, .header-btn {
+            background: rgba(255,255,255,0.18); color: #ffffff; border: 1px solid rgba(255,255,255,0.35);
+            padding: 6px 10px; border-radius: 8px; font-size: 0.79rem; cursor: pointer; outline: none; font-weight: 600;
+        }
+        select option { color: #0f172a; background: #ffffff; }
+        .header-btn:hover, .header-btn.active { background: rgba(255,255,255,0.32); }
+        .header-btn.emg-btn { background: #dc2626; border-color: #fca5a5; }
+        .header-btn.emg-btn:hover { background: #b91c1c; }
+
+        .helpline-strip {
+            background: #fef2f2; border-bottom: 1px solid #fecaca; padding: 6px 16px;
+            display: flex; align-items: center; gap: 8px; overflow-x: auto; white-space: nowrap; font-size: 0.77rem;
+        }
+        .helpline-title { font-weight: 800; color: #991b1b; }
+        .helpline-pill {
+            display: inline-flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #fca5a5;
+            color: #b91c1c; padding: 3px 9px; border-radius: 999px; font-weight: 700; text-decoration: none;
+        }
+        .helpline-pill:hover { background: #dc2626; color: #ffffff; }
+
+        /* Auth Gate View */
+        .auth-view {
+            flex: 1; overflow-y: auto; padding: 24px 18px; display: flex; justify-content: center; align-items: flex-start;
+            background: linear-gradient(180deg, #f8fafc 0%, #f0f9ff 100%);
+        }
+        .auth-card {
+            width: 100%; max-width: 620px; background: #ffffff; border: 1px solid #cbd5e1;
+            border-radius: 16px; padding: 22px; box-shadow: 0 10px 28px rgba(15, 76, 129, 0.08);
+        }
+        .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+        .auth-tab {
+            flex: 1; padding: 9px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc;
+            color: #334155; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+        }
+        .auth-tab.active { background: #0369a1; color: #ffffff; border-color: #0369a1; }
+        .auth-subtitle { font-size: 0.84rem; color: #475569; margin-bottom: 14px; line-height: 1.45; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 11px; }
+        .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+        .field label { font-size: 0.78rem; font-weight: 700; color: #1e293b; }
+        .field input, .field select {
+            background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 9px 11px;
+            border-radius: 8px; font-size: 0.88rem; outline: none;
+        }
+        .field input:focus, .field select:focus { border-color: #0284c7; }
+        .auth-submit {
+            width: 100%; background: #0284c7; color: #ffffff; border: none; padding: 11px;
+            border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 6px;
+        }
+        .auth-submit:hover { background: #0369a1; }
+        .auth-error {
+            display: none; background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c;
+            padding: 9px 12px; border-radius: 8px; font-size: 0.83rem; font-weight: 600; margin-bottom: 12px;
+        }
+
+        /* Triage View */
+        .triage-view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+        .triage-view.active { display: flex; }
+        .auth-view.hidden { display: none; }
+
+        .patient-bar {
+            background: #eff6ff; border-bottom: 1px solid #bfdbfe; padding: 6px 16px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.79rem; color: #1e3a8a;
+        }
+        .patient-bar label { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; cursor: pointer; }
+
+        .dept-bar {
+            background: #ffffff; padding: 8px 14px; border-bottom: 1px solid #e2e8f0;
+            display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap;
+        }
+        .dept-btn {
+            background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b; padding: 5px 11px;
+            border-radius: 999px; font-size: 0.78rem; cursor: pointer; font-weight: 600; transition: all 0.15s;
+        }
+        .dept-btn:hover { background: #e0f2fe; border-color: #38bdf8; color: #0369a1; }
+        .dept-btn.active { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+
+        .quick-bar {
+            background: #f0f9ff; padding: 8px 16px; border-bottom: 1px solid #e0f2fe;
+            display: flex; align-items: center; gap: 7px; overflow-x: auto; white-space: nowrap;
+        }
+        .quick-label { font-size: 0.74rem; font-weight: 700; color: #0369a1; margin-right: 2px; }
+        .chip {
+            background: #ffffff; border: 1px solid #7dd3fc; color: #0369a1; padding: 4px 11px;
+            border-radius: 999px; font-size: 0.77rem; cursor: pointer; transition: all 0.15s;
+        }
+        .chip:hover { background: #0284c7; color: #ffffff; }
+        .chip.emergency-chip { border-color: #fca5a5; color: #b91c1c; }
+        .chip.emergency-chip:hover { background: #dc2626; color: #ffffff; }
+
+        .chat-box {
+            flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 0.8px, transparent 0.8px);
+            background-size: 18px 18px;
+        }
+        .msg { max-width: 86%; padding: 14px 16px; border-radius: 14px; line-height: 1.5; font-size: 0.93rem; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .patient { align-self: flex-end; background: #0369a1; color: #ffffff; border-bottom-right-radius: 3px; }
+        .assistant { align-self: flex-start; background: #ffffff; color: #1e293b; border: 1px solid #e2e8f0; border-bottom-left-radius: 3px; width: fit-content; min-width: 300px; }
+
+        .card-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; text-transform: uppercase; }
+        .EMERGENCY { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+        .URGENT { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+        .LOW { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .INFO_NEEDED { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+        .spec-pill { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 0.74rem; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
+        .typo-pill { background: #f1f5f9; color: #475569; font-size: 0.72rem; padding: 2px 8px; border-radius: 5px; }
+
+        .clinical-summary { font-size: 0.94rem; color: #0f172a; margin-bottom: 10px; white-space: pre-line; }
+        .clinical-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 10px; margin-top: 8px; }
+        .clinical-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+        .clinical-box.precautions { background: #fffbeb; border-color: #fde68a; }
+        .clinical-box.solutions { background: #f0fdf4; border-color: #bbf7d0; }
+        .clinical-box h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px; color: #0f172a; }
+        .clinical-box ul { padding-left: 17px; font-size: 0.85rem; color: #334155; }
+        .clinical-box li { margin-bottom: 4px; }
+
+        .redflag-box { margin-top: 10px; background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; padding: 9px 12px; border-radius: 7px; font-size: 0.83rem; color: #991b1b; }
+        .followup-box { margin-top: 9px; background: #f0f9ff; border-left: 3px solid #0284c7; padding: 8px 11px; border-radius: 6px; font-size: 0.85rem; color: #0c4a6e; }
+        .call-box { margin-top: 9px; background: #fef2f2; border: 1px solid #fca5a5; padding: 9px 11px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .call-box-label { font-size: 0.8rem; font-weight: 800; color: #991b1b; margin-right: 4px; }
+
+        .uploaded-preview { max-width: 210px; border-radius: 8px; margin-top: 8px; border: 2px solid rgba(255,255,255,0.6); display: block; }
+        .meta { font-size: 0.74rem; color: #64748b; margin-top: 10px; border-top: 1px solid #f1f5f9; padding-top: 7px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .speak-btn {
+            background: #f1f5f9; border: 1px solid #cbd5e1; padding: 4px 9px; border-radius: 6px;
+            cursor: pointer; font-size: 0.74rem; color: #0369a1; font-weight: 600; white-space: nowrap;
+        }
+        .speak-btn:hover { background: #e0f2fe; }
+
+        .alert-banner { margin-top: 9px; padding: 8px 11px; background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; font-size: 0.82rem; font-weight: 600; border-radius: 4px; }
+        .alert-banner.sent { background: #ecfdf5; border-left-color: #059669; color: #065f46; }
+
+        .preview-bar { background: #f1f5f9; padding: 6px 16px; font-size: 0.8rem; color: #0f172a; display: none; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; }
+        .input-area { display: flex; padding: 10px 14px; background: #ffffff; border-top: 1px solid #e2e8f0; gap: 8px; align-items: center; }
+        .icon-btn {
+            background: #f1f5f9; border: 1px solid #cbd5e1; color: #0f172a; width: 42px; height: 42px;
+            border-radius: 10px; font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .icon-btn:hover { background: #e0f2fe; border-color: #0284c7; }
+        .icon-btn.recording { background: #fee2e2; border-color: #dc2626; color: #dc2626; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.07); } 100% { transform: scale(1); } }
+        .input-area input[type="text"] { flex: 1; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.94rem; outline: none; }
+        .input-area input[type="text"]:focus { border-color: #0284c7; }
+        .send-btn { background: #0284c7; color: #ffffff; border: none; padding: 0 20px; height: 42px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+        .send-btn:hover { background: #0369a1; }
+        .send-btn:disabled { opacity: 0.65; cursor: wait; }
+        .disclaimer { font-size: 0.71rem; color: #64748b; text-align: center; padding: 5px 12px 7px; background: #f8fafc; border-top: 1px solid #f1f5f9; }
+
+        /* Modal */
+        .modal-backdrop {
+            display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            justify-content: center; align-items: center; z-index: 999; padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: #ffffff; border-radius: 14px; max-width: 520px; width: 100%; padding: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+        }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .modal-head h3 { color: #991b1b; font-size: 1.05rem; }
+        .helpline-list { display: flex; flex-direction: column; gap: 8px; }
+        .helpline-row {
+            display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+            border: 1px solid #fecaca; background: #fef2f2; border-radius: 9px;
+        }
+        .helpline-row a {
+            background: #dc2626; color: #ffffff; text-decoration: none; padding: 6px 12px;
+            border-radius: 7px; font-weight: 700; font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <div class="header">
+            <div class="brand">
+                <div class="medical-cross">+</div>
+                <div>
+                    <h1>CareConnect AI — Hospital Patient Triage Portal</h1>
+                    <p>Multi-Specialty Doctor Guidance & Severe-Only Hospital Email Alerts</p>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="header-btn emg-btn" onclick="openHelplineModal()">📞 Emergency Numbers</button>
+                <select id="langSelect" title="Select Language">
+                    <option value="en">🌐 English</option>
+                    <option value="hi">🌐 हिंदी (Hindi)</option>
+                    <option value="te">🌐 తెలుగు (Telugu)</option>
+                    <option value="ta">🌐 தமிழ் (Tamil)</option>
+                </select>
+                <button class="header-btn" id="voiceToggleBtn" onclick="toggleAutoSpeak()">🔊 Voice: ON</button>
+                <button class="header-btn" id="newSessionBtn" style="display:none" onclick="resetChat()">New Session</button>
+                <button class="header-btn" id="logoutBtn" style="display:none" onclick="logoutUser()">Logout</button>
+            </div>
+        </div>
+
+        <div class="helpline-strip" id="helplineStrip">
+            <span class="helpline-title">🚑 Emergency Call:</span>
+            {% for h in helplines %}
+            <a class="helpline-pill" href="tel:{{ h.number }}">📞 {{ h.number }} · {{ h.label }}</a>
+            {% endfor %}
+        </div>
+
+        <!-- AUTH GATE (shown before opening the app if not logged in) -->
+        <div class="auth-view{% if current_user %} hidden{% endif %}" id="authView">
+            <div class="auth-card">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Patient Login</button>
+                    <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">New Patient Registration</button>
+                </div>
+
+                <div class="auth-error" id="authError"></div>
+
+                <form id="loginForm" onsubmit="submitLogin(event)">
+                    <p class="auth-subtitle">Sign in with your registered mobile number (or email) and password to access multi-specialty medical triage.</p>
+                    <div class="field">
+                        <label>Mobile Number or Email *</label>
+                        <input type="text" id="loginIdentifier" placeholder="Enter 10-digit mobile number or email" required>
+                    </div>
+                    <div class="field">
+                        <label>Password *</label>
+                        <input type="password" id="loginPassword" placeholder="Enter password" required>
+                    </div>
+                    <button type="submit" class="auth-submit">Login & Open Doctor Triage</button>
+                </form>
+
+                <form id="registerForm" style="display:none;" onsubmit="submitRegister(event)">
+                    <p class="auth-subtitle">Register once so the hospital can identify and contact you immediately if a severe emergency occurs.</p>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label>Full Name *</label>
+                            <input type="text" id="regName" placeholder="e.g. Ananya Sharma" required>
+                        </div>
+                        <div class="field">
+                            <label>Mobile Number *</label>
+                            <input type="tel" id="regMobile" placeholder="10-digit mobile number" required>
+                        </div>
+                        <div class="field">
+                            <label>Age *</label>
+                            <input type="number" id="regAge" min="1" max="120" placeholder="e.g. 28" required>
+                        </div>
+                        <div class="field">
+                            <label>Gender *</label>
+                            <select id="regGender" required>
+                                <option value="">Select Gender</option>
+                                <option value="Female">Female</option>
+                                <option value="Male">Male</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>State *</label>
+                            <input type="text" id="regState" placeholder="e.g. Andhra Pradesh" required>
+                        </div>
+                        <div class="field">
+                            <label>District *</label>
+                            <input type="text" id="regDistrict" placeholder="e.g. Visakhapatnam" required>
+                        </div>
+                        <div class="field">
+                            <label>City / Village / Area</label>
+                            <input type="text" id="regCity" placeholder="Optional locality / landmark">
+                        </div>
+                        <div class="field">
+                            <label>Email (Optional)</label>
+                            <input type="email" id="regEmail" placeholder="name@example.com">
+                        </div>
+                        <div class="field">
+                            <label>Blood Group</label>
+                            <select id="regBlood">
+                                <option value="">Select (Optional)</option>
+                                <option value="A+">A+</option><option value="A-">A-</option>
+                                <option value="B+">B+</option><option value="B-">B-</option>
+                                <option value="O+">O+</option><option value="O-">O-</option>
+                                <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Family Emergency Contact</label>
+                            <input type="tel" id="regEmgContact" placeholder="Alternate phone (optional)">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Existing Medical Conditions (Optional)</label>
+                        <input type="text" id="regConditions" placeholder="e.g. Diabetes, Hypertension, Asthma">
+                    </div>
+                    <div class="field">
+                        <label>Create Password (min 6 characters) *</label>
+                        <input type="password" id="regPassword" minlength="6" placeholder="Choose a secure password" required>
+                    </div>
+                    <button type="submit" class="auth-submit">Register & Enter CareConnect AI</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- TRIAGE PORTAL VIEW (shown only after login/registration) -->
+        <div class="triage-view{% if current_user %} active{% endif %}" id="triageView">
+            <div class="patient-bar">
+                <span id="patientSummaryBanner"></span>
+                <label><input type="checkbox" id="pPregnant"> Currently Pregnant (OB-GYN safety context)</label>
+            </div>
+
+            <div class="dept-bar" id="deptBar"></div>
+            <div class="quick-bar" id="quickBar"></div>
+
+            <div class="chat-box" id="chatBox">
+                <div class="msg assistant">
+                    <strong>Welcome to CareConnect AI Doctor Triage.</strong><br>
+                    Select any specialty above (or keep <strong>Auto-Detect</strong>) and describe your problem—from <strong>heart/chest pain, kidney/urinary issues, gynecology/pregnancy, skin/dermatology, dental pain, stomach, or neurological symptoms</strong>.<br>
+                    <span style="font-size:0.84rem;color:#475569;">Small/mild problems receive precautions and home solutions without sending hospital emails. Only severe emergencies automatically alert the hospital with your registered contact details.</span>
+                </div>
+            </div>
+
+            <div class="preview-bar" id="previewBar">
+                <span id="fileNameLabel">📎 Attached image</span>
+                <button style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:700;" onclick="clearImage()">✕ Remove</button>
+            </div>
+
+            <div class="input-area">
+                <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageSelect()">
+                <button class="icon-btn" title="Upload Symptom Photo" onclick="document.getElementById('imageInput').click()">📷</button>
+                <button class="icon-btn" id="micBtn" title="Speak Symptoms" onclick="startVoiceInput()">🎤</button>
+                <input type="text" id="userInput" placeholder="Describe your symptoms like talking to a doctor..." onkeypress="if(event.key==='Enter') sendMessage()">
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+
+        <div class="disclaimer">
+            Clinical Disclaimer: CareConnect AI provides automated triage, precautions, and severe-emergency hospital alerts. For immediate treatment, tap any Emergency Number above (108 / 112 / 102).
+        </div>
+    </div>
+
+    <!-- Emergency Numbers Modal -->
+    <div class="modal-backdrop" id="helplineModal" onclick="if(event.target===this) closeHelplineModal()">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3>🚨 24×7 Emergency & Ambulance Numbers</h3>
+                <button onclick="closeHelplineModal()" style="border:none;background:#f1f5f9;padding:5px 10px;border-radius:7px;cursor:pointer;font-weight:700;">✕ Close</button>
+            </div>
+            <div class="helpline-list">
+                {% for h in helplines %}
+                <div class="helpline-row">
+                    <div>
+                        <strong>{{ h.label }}</strong><br>
+                        <span style="font-size:0.78rem;color:#64748b;">{{ h.category }}</span>
+                    </div>
+                    <a href="tel:{{ h.number }}">📞 Call {{ h.number }}</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = {{ current_user | tojson | safe }};
+        const chatBox = document.getElementById("chatBox");
+        const userInput = document.getElementById("userInput");
+        const imageInput = document.getElementById("imageInput");
+        const previewBar = document.getElementById("previewBar");
+        const fileNameLabel = document.getElementById("fileNameLabel");
+        const langSelect = document.getElementById("langSelect");
+        const deptBar = document.getElementById("deptBar");
+        const quickBar = document.getElementById("quickBar");
+        const sendBtn = document.getElementById("sendBtn");
+
+        let autoSpeak = true;
+        let selectedSpecialty = "auto";
+        let specialtiesList = [];
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function openHelplineModal() { document.getElementById("helplineModal").classList.add("open"); }
+        function closeHelplineModal() { document.getElementById("helplineModal").classList.remove("open"); }
+
+        function switchAuthTab(tab) {
+            const isLogin = tab === "login";
+            document.getElementById("tabLogin").classList.toggle("active", isLogin);
+            document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+            document.getElementById("loginForm").style.display = isLogin ? "block" : "none";
+            document.getElementById("registerForm").style.display = isLogin ? "none" : "block";
+            document.getElementById("authError").style.display = "none";
+        }
+
+        function showAuthError(msg) {
+            const box = document.getElementById("authError");
+            box.textContent = msg;
+            box.style.display = "block";
+        }
+
+        function applyUserSession(user) {
+            currentUser = user;
+            const authView = document.getElementById("authView");
+            const triageView = document.getElementById("triageView");
+            const logoutBtn = document.getElementById("logoutBtn");
+            const newSessionBtn = document.getElementById("newSessionBtn");
+
+            if (user) {
+                authView.classList.add("hidden");
+                triageView.classList.add("active");
+                logoutBtn.style.display = "inline-block";
+                newSessionBtn.style.display = "inline-block";
+                document.getElementById("patientSummaryBanner").innerHTML =
+                    `👤 <strong>${escapeHtml(user.full_name)}</strong> (${escapeHtml(user.age)}y, ${escapeHtml(user.gender)}) · 📞 ${escapeHtml(user.mobile)} · 📍 ${escapeHtml(user.district)}, ${escapeHtml(user.state)}`;
+                loadSpecialties();
+            } else {
+                authView.classList.remove("hidden");
+                triageView.classList.remove("active");
+                logoutBtn.style.display = "none";
+                newSessionBtn.style.display = "none";
+            }
+        }
+
+        async function submitLogin(e) {
+            e.preventDefault();
+            document.getElementById("authError").style.display = "none";
+            const res = await fetch("/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    identifier: document.getElementById("loginIdentifier").value.trim(),
+                    password: document.getElementById("loginPassword").value,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showAuthError(data.error || "Login failed.");
+                return;
+            }
+            applyUserSession(data.user);
+        }
+
+        async function submitRegister(e) {
+            e.preventDefault();
+            document.getElementById("authError").style.display = "none";
+            const payload = {
+                full_name: document.getElementById("regName").value.trim(),
+                mobile: document.getElementById("regMobile").value.trim(),
+                age: document.getElementById("regAge").value.trim(),
+                gender: document.getElementById("regGender").value,
+                state: document.getElementById("regState").value.trim(),
+                district: document.getElementById("regDistrict").value.trim(),
+                city_address: document.getElementById("regCity").value.trim(),
+                email: document.getElementById("regEmail").value.trim(),
+                blood_group: document.getElementById("regBlood").value,
+                emergency_contact: document.getElementById("regEmgContact").value.trim(),
+                known_conditions: document.getElementById("regConditions").value.trim(),
+                password: document.getElementById("regPassword").value,
+            };
+            const res = await fetch("/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showAuthError(data.error || "Registration failed.");
+                return;
+            }
+            applyUserSession(data.user);
+        }
+
+        async function logoutUser() {
+            await fetch("/logout", { method: "POST" });
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            applyUserSession(null);
+        }
+
+        async function loadSpecialties() {
+            try {
+                const res = await fetch("/specialties");
+                const data = await res.json();
+                specialtiesList = data.specialties || [];
+                renderDepartments();
+                renderQuickPrompts();
+            } catch (_e) {
+                deptBar.innerHTML = '<span class="quick-label">Auto-Detect Ready</span>';
+            }
+        }
+
+        function renderDepartments() {
+            deptBar.innerHTML = '<span class="quick-label">Specialties:</span>';
+            specialtiesList.forEach((spec) => {
+                const btn = document.createElement("button");
+                btn.className = "dept-btn" + (spec.id === selectedSpecialty ? " active" : "");
+                btn.textContent = `${spec.icon} ${spec.name}`;
+                btn.title = spec.description;
+                btn.addEventListener("click", () => {
+                    selectedSpecialty = spec.id;
+                    renderDepartments();
+                    renderQuickPrompts();
+                });
+                deptBar.appendChild(btn);
+            });
+        }
+
+        function renderQuickPrompts() {
+            const current = specialtiesList.find((s) => s.id === selectedSpecialty) || specialtiesList[0];
+            quickBar.innerHTML = "";
+            if (!current) return;
+
+            const label = document.createElement("span");
+            label.className = "quick-label";
+            label.textContent = `${current.doctor_title} Examples:`;
+            quickBar.appendChild(label);
+
+            (current.quick_prompts || []).forEach((item) => {
+                const chip = document.createElement("button");
+                chip.className = "chip" + (item.urgent ? " emergency-chip" : "");
+                chip.textContent = item.label;
+                chip.addEventListener("click", () => quickSend(item.text));
+                quickBar.appendChild(chip);
+            });
+        }
+
+        function toggleAutoSpeak() {
+            autoSpeak = !autoSpeak;
+            document.getElementById("voiceToggleBtn").textContent = autoSpeak ? "🔊 Voice: ON" : "🔇 Voice: OFF";
+            if (!autoSpeak && "speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function speakText(text) {
+            if (!("speechSynthesis" in window)) return;
+            window.speechSynthesis.cancel();
+            const cleanText = String(text || "").replace(/[🚨⚠️✅🩺❤️🫘🌸🧴🦷🫁🧠🦴👁️💊]/g, "");
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            const langMap = { en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" };
+            utterance.lang = langMap[langSelect.value] || "en-IN";
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function handleImageSelect() {
+            if (imageInput.files && imageInput.files.length > 0) {
+                fileNameLabel.textContent = "📎 Attached: " + imageInput.files[0].name;
+                previewBar.style.display = "flex";
+            }
+        }
+
+        function clearImage() {
+            imageInput.value = "";
+            previewBar.style.display = "none";
+        }
+
+        function quickSend(symptomText) {
+            userInput.value = symptomText;
+            sendMessage();
+        }
+
+        function startVoiceInput() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Voice input works best in Google Chrome or Microsoft Edge.");
+                return;
+            }
+            const recognition = new SpeechRecognition();
+            const langMap = { en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" };
+            recognition.lang = langMap[langSelect.value] || "en-IN";
+            const micBtn = document.getElementById("micBtn");
+
+            recognition.onstart = () => micBtn.classList.add("recording");
+            recognition.onend = () => micBtn.classList.remove("recording");
+            recognition.onerror = () => micBtn.classList.remove("recording");
+            recognition.onresult = (event) => {
+                userInput.value = event.results[0][0].transcript;
+                sendMessage();
+            };
+            recognition.start();
+        }
+
+        function appendPlainAssistantMessage(text) {
+            const div = document.createElement("div");
+            div.className = "msg assistant";
+            div.textContent = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function renderListHtml(items) {
+            if (!items || !items.length) return "";
+            return "<ul>" + items.map((item) => `<li>${escapeHtml(item)}</li>`).join("") + "</ul>";
+        }
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            const file = imageInput.files && imageInput.files.length > 0 ? imageInput.files[0] : null;
+            if (!text && !file) return;
+
+            const patientDiv = document.createElement("div");
+            patientDiv.className = "msg patient";
+            if (text) {
+                const textDiv = document.createElement("div");
+                textDiv.textContent = text;
+                patientDiv.appendChild(textDiv);
+            }
+            if (file) {
+                const img = document.createElement("img");
+                img.src = URL.createObjectURL(file);
+                img.className = "uploaded-preview";
+                img.alt = "Uploaded symptom";
+                patientDiv.appendChild(img);
+            }
+            chatBox.appendChild(patientDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const formData = new FormData();
+            formData.append("message", text);
+            formData.append("language", langSelect.value);
+            formData.append("specialty", selectedSpecialty);
+            formData.append("patient_profile", JSON.stringify({ pregnant: document.getElementById("pPregnant").checked }));
+            if (file) formData.append("image", file);
+
+            userInput.value = "";
+            clearImage();
+            sendBtn.disabled = true;
+
+            try {
+                const res = await fetch("/chat", { method: "POST", body: formData });
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    applyUserSession(null);
+                    showAuthError(data.error || "Please login to continue.");
+                    return;
+                }
+                if (data.error) {
+                    appendPlainAssistantMessage(data.error);
+                    return;
+                }
+
+                const msgDiv = document.createElement("div");
+                msgDiv.className = "msg assistant";
+
+                const spec = data.primary_specialty || { icon: "🩺", name: "General Triage", doctor_title: "Physician" };
+                const correctionsHtml = (data.spelling_corrections && data.spelling_corrections.length)
+                    ? `<span class="typo-pill">Fixed: ${escapeHtml(data.spelling_corrections.join(", "))}</span>`
+                    : "";
+
+                const precautionsHtml = (data.precautions && data.precautions.length)
+                    ? `<div class="clinical-box precautions"><h4>🛡️ Immediate Precautions</h4>${renderListHtml(data.precautions)}</div>`
+                    : "";
+
+                const solutionsHtml = (data.solutions && data.solutions.length)
+                    ? `<div class="clinical-box solutions"><h4>💊 Solutions & Next Steps</h4>${renderListHtml(data.solutions)}</div>`
+                    : "";
+
+                const redFlagsHtml = (data.red_flags && data.red_flags.length)
+                    ? `<div class="redflag-box"><strong>🚩 Go to ER Immediately If:</strong> ${escapeHtml(data.red_flags.join(" • "))}</div>`
+                    : "";
+
+                const followUpHtml = data.follow_up
+                    ? `<div class="followup-box"><strong>👨‍⚕️ Doctor's Question:</strong> ${escapeHtml(data.follow_up)}</div>`
+                    : "";
+
+                let helplinesHtml = "";
+                if (data.emergency_helplines && data.emergency_helplines.length) {
+                    const topHelplines = data.emergency_helplines.slice(0, 4)
+                        .map((h) => `<a class="helpline-pill" href="tel:${escapeHtml(h.number)}">📞 ${escapeHtml(h.number)} (${escapeHtml(h.label)})</a>`)
+                        .join("");
+                    helplinesHtml = `<div class="call-box"><span class="call-box-label">Emergency Call for Treatment:</span>${topHelplines}</div>`;
+                }
+
+                let alertHtml = "";
+                if (data.alert_info) {
+                    const sentCls = data.alert_info.alert_sent ? " sent" : "";
+                    alertHtml = `<div class="alert-banner${sentCls}">🚨 Hospital SMTP Alert: ${escapeHtml(data.alert_info.status)}</div>`;
+                }
+
+                const summaryLead = data.assessment || data.reply;
+                const showAiFullText = data.source && data.source.includes("Amazon Bedrock") ? data.reply : summaryLead;
+
+                msgDiv.innerHTML = `
+                    <div class="card-header">
+                        <span class="badge ${escapeHtml(data.severity)}">Severity: ${escapeHtml(data.severity)}</span>
+                        <span class="spec-pill">${escapeHtml(spec.icon)} ${escapeHtml(spec.doctor_title)}</span>
+                        ${correctionsHtml}
+                    </div>
+                    <div class="clinical-summary">${escapeHtml(showAiFullText)}</div>
+                    <div class="clinical-grid">
+                        ${precautionsHtml}
+                        ${solutionsHtml}
+                    </div>
+                    ${redFlagsHtml}
+                    ${followUpHtml}
+                    ${helplinesHtml}
+                    ${alertHtml}
+                    <div class="meta">
+                        <span>Engine: ${escapeHtml(data.source)}</span>
+                        <button class="speak-btn">🔊 Listen</button>
+                    </div>
+                `;
+
+                msgDiv.querySelector(".speak-btn").addEventListener("click", () => speakText(data.reply));
+                chatBox.appendChild(msgDiv);
+                chatBox.scrollTop = chatBox.scrollHeight;
+
+                if (autoSpeak) speakText(data.reply);
+            } catch (_err) {
+                appendPlainAssistantMessage("Connection error. Please ensure the Flask server is running.");
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        async function resetChat() {
+            await fetch("/reset", { method: "POST" });
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            chatBox.innerHTML = `
+                <div class="msg assistant">
+                    Session cleared. Choose a medical specialty above or describe any symptoms—cardiac, kidney, gynecology, skin, dental, respiratory, or general.
+                </div>
+            `;
+        }
+
+        if (currentUser) {
+            applyUserSession(currentUser);
+        }
+    </script>
+</body>
+</html>
